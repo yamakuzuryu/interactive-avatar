@@ -239,24 +239,25 @@ header::after {
 	background: radial-gradient(
 		120% 100% at calc(50% + var(--nx) * -34%) calc(38% + var(--ny) * -26%),
 		transparent 36%,
-		rgba(0, 0, 0, 0.42) 100%
+		rgba(0, 0, 0, var(--fx-shade, 0.42)) 100%
 	);
 	mix-blend-mode: multiply;
 }
 
 .catch {
 	background: radial-gradient(
-		circle at calc(48% + var(--nx) * 28%) calc(36% + var(--ny) * 22%),
-		rgba(255, 255, 255, 0.42),
-		transparent 34%
+		circle at calc(48% + var(--nx) * 28% * var(--fx-catch-follow, 1))
+			calc(36% + var(--ny) * 22% * var(--fx-catch-follow, 1)),
+		rgba(255, 255, 255, calc(0.42 * var(--fx-catch, 1))),
+		transparent var(--fx-catch-size, 34%)
 	);
 	mix-blend-mode: soft-light;
 }
 
 .glass {
 	box-shadow:
-		inset 0 0 0 1px rgba(255, 255, 255, 0.28),
-		inset 0 -22px 36px rgba(0, 0, 0, 0.28);
+		inset 0 0 0 1px rgba(255, 255, 255, var(--fx-rim, 0.28)),
+		inset 0 -22px 36px rgba(0, 0, 0, var(--fx-depth, 0.28));
 }
 
 .glass::before {
@@ -269,7 +270,7 @@ header::after {
 	border-radius: 50%;
 	background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), transparent);
 	transform: translateX(calc(var(--nx) * 22%)) rotate(-14deg);
-	opacity: 0.4;
+	opacity: var(--fx-glare, 0.4);
 }
 
 .shadow {
@@ -882,8 +883,8 @@ figcaption span {
 .variant-spectrum .halo {
 	background: radial-gradient(
 		circle,
-		rgba(147, 51, 234, 0.22),
-		rgba(148, 163, 184, 0.1) 50%,
+		rgba(147, 51, 234, calc(0.22 * var(--fx-halo, 1))),
+		rgba(148, 163, 184, calc(0.1 * var(--fx-halo, 1))) 50%,
 		transparent 72%
 	);
 }
@@ -893,7 +894,7 @@ figcaption span {
 	box-shadow:
 		0 0 0 1px rgba(51, 56, 66, 0.9),
 		0 0 0 6px rgba(226, 232, 240, 0.12),
-		0 0 30px rgba(203, 213, 225, 0.28),
+		0 0 30px rgba(203, 213, 225, calc(0.28 * var(--fx-ring-glow, 1))),
 		0 22px 44px rgba(0, 0, 0, 0.42);
 }
 
@@ -910,13 +911,18 @@ figcaption span {
 		#f1f5f9,
 		#4b5058
 	);
-	animation: none;
+	animation: spin var(--fx-ring-dur, 60s) linear infinite;
+	animation-play-state: var(--fx-ring-play, paused);
 }
 
 .spectrum-fx {
 	inset: -12%;
 	background: #05060d;
-	transform: translate3d(calc(var(--nx) * -1.2%), calc(var(--ny) * -0.9%), 0);
+	transform: translate3d(
+		calc(var(--nx) * -1.2% * var(--fx-bg-shift, 1)),
+		calc(var(--ny) * -0.9% * var(--fx-bg-shift, 1)),
+		0
+	);
 }
 
 .spectrum-fx canvas {
@@ -925,23 +931,118 @@ figcaption span {
 	width: 100%;
 	height: 100%;
 	display: block;
+	filter: hue-rotate(var(--fx-hue, 0deg)) saturate(var(--fx-sat, 1)) blur(var(--fx-blur, 0px));
 }
 
 .variant-spectrum .glow-spot {
 	background: radial-gradient(
-		circle at calc(50% + var(--nx) * 12%) calc(46% + var(--ny) * 9%),
-		rgba(255, 255, 255, 0.14),
-		rgba(147, 51, 234, 0.06) 34%,
+		circle at calc(50% + var(--nx) * 12% * var(--fx-spot-follow, 1))
+			calc(46% + var(--ny) * 9% * var(--fx-spot-follow, 1)),
+		rgba(255, 255, 255, calc(0.14 * var(--fx-spot, 1))),
+		rgba(147, 51, 234, calc(0.06 * var(--fx-spot, 1))) 34%,
 		transparent 60%
 	);
 }
 
 .variant-spectrum .gaze-face {
-	filter: drop-shadow(0 0 10px rgba(148, 163, 184, 0.28)) drop-shadow(0 12px 16px rgba(0, 0, 0, 0.4));
+	filter: drop-shadow(0 0 10px rgba(148, 163, 184, calc(0.28 * var(--fx-face-glow, 1))))
+		drop-shadow(0 12px 16px rgba(0, 0, 0, calc(0.4 * var(--fx-face-shadow, 1))));
 }
 
 .variant-spectrum .shadow {
-	background: radial-gradient(ellipse at center, rgba(20, 20, 24, 0.75), transparent 70%);
+	background: radial-gradient(
+		ellipse at center,
+		rgba(20, 20, 24, calc(0.75 * var(--fx-ground, 1))),
+		transparent 70%
+	);
+}
+
+/* Controls panel — live sliders for the effects above (controls.js) */
+.controls {
+	position: fixed;
+	top: 16px;
+	right: 16px;
+	z-index: 10;
+	width: 300px;
+	max-height: calc(100vh - 32px);
+	overflow-y: auto;
+	padding: 14px 16px 16px;
+	border: 1px solid rgba(246, 241, 234, 0.14);
+	border-radius: 14px;
+	background: rgba(18, 16, 14, 0.82);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
+	box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+	font-size: 0.8rem;
+	scrollbar-width: thin;
+}
+
+.controls-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 6px;
+}
+
+.controls-head h2 {
+	margin: 0;
+	font-family: var(--serif);
+	font-size: 1.05rem;
+	font-weight: 560;
+}
+
+.controls button {
+	font: inherit;
+	color: var(--ink);
+	background: rgba(246, 241, 234, 0.08);
+	border: 1px solid rgba(246, 241, 234, 0.16);
+	border-radius: 7px;
+	padding: 4px 10px;
+	cursor: pointer;
+}
+
+.controls button:hover {
+	background: rgba(246, 241, 234, 0.16);
+}
+
+.controls-actions {
+	display: flex;
+	gap: 6px;
+}
+
+.controls details {
+	border-top: 1px solid rgba(246, 241, 234, 0.1);
+	padding: 8px 0 4px;
+}
+
+.controls summary {
+	cursor: pointer;
+	color: var(--gold);
+	font-size: 0.7rem;
+	letter-spacing: 0.18em;
+	text-transform: uppercase;
+	padding-bottom: 6px;
+}
+
+.control {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 2px 8px;
+	margin-bottom: 9px;
+	color: var(--muted);
+}
+
+.control output {
+	font-variant-numeric: tabular-nums;
+	color: var(--ink);
+}
+
+.control input {
+	grid-column: 1 / -1;
+	width: 100%;
+	margin: 0;
+	accent-color: var(--gold);
 }
 
 @keyframes spin {
@@ -1007,6 +1108,12 @@ figcaption span {
 	}
 	.avatar {
 		width: min(340px, 100%);
+	}
+	.controls {
+		position: static;
+		width: min(560px, calc(100% - 32px));
+		max-height: none;
+		margin: 0 auto 48px;
 	}
 }
 

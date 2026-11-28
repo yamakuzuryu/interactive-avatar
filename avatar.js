@@ -1,14 +1,15 @@
 (() => {
 	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const S = window.AVATAR_SETTINGS.values;
 
 	const configs = {
-		classic: { yaw: 0, pitch: 0, roll: 0, ease: 0.45 },
-		aurora: { yaw: 0, pitch: 0, roll: 0, ease: 0.45 },
-		sabers: { yaw: 0, pitch: 0, roll: 0, ease: 0.45 },
-		nebula: { yaw: 0, pitch: 0, roll: 0, ease: 0.45 },
-		gaze: { yaw: 0, pitch: 0, roll: 0, ease: 0.45 },
-		prism: { yaw: 0, pitch: 0, roll: 0, ease: 0.45 },
-		pulse: { yaw: 0, pitch: 0, roll: 0, ease: 0.45 },
+		classic: { yaw: 0, pitch: 0, roll: 0 },
+		aurora: { yaw: 0, pitch: 0, roll: 0 },
+		sabers: { yaw: 0, pitch: 0, roll: 0 },
+		nebula: { yaw: 0, pitch: 0, roll: 0 },
+		gaze: { yaw: 0, pitch: 0, roll: 0 },
+		prism: { yaw: 0, pitch: 0, roll: 0 },
+		pulse: { yaw: 0, pitch: 0, roll: 0 },
 	};
 
 	const pointer = {
@@ -68,6 +69,10 @@
 			isPulse,
 			stars: canvas && !isPrism && !isPulse ? makeStars(120) : null,
 			dpr: 1,
+			// Prism accumulates its own clocks so changing a speed slider never makes the light jump
+			lastTime: null,
+			driftClock: 0,
+			sheenClock: 0.5 / 0.00006,
 		};
 	});
 
@@ -200,7 +205,13 @@
 		if (!w || !h) return;
 
 		const { nx, ny } = avatar;
-		const t = reduced ? 0 : time;
+		const dt = avatar.lastTime === null ? 0 : Math.min(time - avatar.lastTime, 100);
+		avatar.lastTime = time;
+		if (!reduced) {
+			avatar.driftClock += dt * S.driftSpeed;
+			avatar.sheenClock += dt * S.sheenSpeed;
+		}
+		const t = avatar.driftClock;
 
 		ctx.globalCompositeOperation = 'source-over';
 		ctx.globalAlpha = 1;
@@ -209,21 +220,23 @@
 
 		// Red, green, blue and purple glows, each drifting on its own slow loop
 		const glows = [
-			{ rgb: [225, 29, 72], x: 0.28, y: 0.3, ax: 0.2, ay: 0.16, sx: 0.00021, sy: 0.00017, p: 0.0 },
-			{ rgb: [16, 185, 129], x: 0.74, y: 0.34, ax: 0.18, ay: 0.2, sx: 0.00017, sy: 0.00023, p: 1.7 },
-			{ rgb: [37, 99, 235], x: 0.7, y: 0.74, ax: 0.2, ay: 0.14, sx: 0.00019, sy: 0.00015, p: 3.1 },
-			{ rgb: [147, 51, 234], x: 0.26, y: 0.72, ax: 0.18, ay: 0.18, sx: 0.00015, sy: 0.00021, p: 4.6 },
+			{ rgb: [225, 29, 72], gain: S.glowRed, x: 0.28, y: 0.3, ax: 0.2, ay: 0.16, sx: 0.00021, sy: 0.00017, p: 0.0 },
+			{ rgb: [16, 185, 129], gain: S.glowGreen, x: 0.74, y: 0.34, ax: 0.18, ay: 0.2, sx: 0.00017, sy: 0.00023, p: 1.7 },
+			{ rgb: [37, 99, 235], gain: S.glowBlue, x: 0.7, y: 0.74, ax: 0.2, ay: 0.14, sx: 0.00019, sy: 0.00015, p: 3.1 },
+			{ rgb: [147, 51, 234], gain: S.glowPurple, x: 0.26, y: 0.72, ax: 0.18, ay: 0.18, sx: 0.00015, sy: 0.00021, p: 4.6 },
 		];
 
 		ctx.globalCompositeOperation = 'lighter';
 		for (const g of glows) {
-			const x = (g.x + Math.sin(t * g.sx + g.p) * g.ax - nx * 0.05) * w;
-			const y = (g.y + Math.cos(t * g.sy + g.p) * g.ay - ny * 0.04) * h;
-			const swell = 0.9 + 0.1 * Math.sin(t * 0.0004 + g.p);
-			const gradient = ctx.createRadialGradient(x, y, 0, x, y, w * 0.55 * swell);
-			gradient.addColorStop(0, `rgba(${g.rgb[0]}, ${g.rgb[1]}, ${g.rgb[2]}, 0.62)`);
-			gradient.addColorStop(0.55, `rgba(${g.rgb[0]}, ${g.rgb[1]}, ${g.rgb[2]}, 0.18)`);
-			gradient.addColorStop(1, `rgba(${g.rgb[0]}, ${g.rgb[1]}, ${g.rgb[2]}, 0)`);
+			const x = (g.x + Math.sin(t * g.sx + g.p) * g.ax * S.driftRange - nx * S.parallax) * w;
+			const y = (g.y + Math.cos(t * g.sy + g.p) * g.ay * S.driftRange - ny * S.parallax * 0.8) * h;
+			const swell = 1 - S.swell + S.swell * Math.sin(t * 0.0004 + g.p);
+			const gain = g.gain * S.glowIntensity;
+			const rgb = g.rgb.join(', ');
+			const gradient = ctx.createRadialGradient(x, y, 0, x, y, w * S.glowSize * swell);
+			gradient.addColorStop(0, `rgba(${rgb}, ${Math.min(1, 0.62 * gain)})`);
+			gradient.addColorStop(0.55, `rgba(${rgb}, ${Math.min(1, 0.18 * gain)})`);
+			gradient.addColorStop(1, `rgba(${rgb}, 0)`);
 			ctx.fillStyle = gradient;
 			ctx.fillRect(0, 0, w, h);
 		}
@@ -231,11 +244,12 @@
 		// A soft sheen sweeping slowly across, like light catching a blade
 		ctx.save();
 		ctx.translate(w * 0.5, h * 0.5);
-		ctx.rotate(-0.6);
-		const sweep = (((t * 0.00006) % 1) * 2 - 1) * w * 0.9;
-		const sheen = ctx.createLinearGradient(sweep - w * 0.25, 0, sweep + w * 0.25, 0);
+		ctx.rotate((S.sheenAngle * Math.PI) / 180);
+		const sweep = (((avatar.sheenClock * 0.00006) % 1) * 2 - 1) * w * 0.9;
+		const half = w * S.sheenWidth * 0.5;
+		const sheen = ctx.createLinearGradient(sweep - half, 0, sweep + half, 0);
 		sheen.addColorStop(0, 'rgba(255, 255, 255, 0)');
-		sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0.09)');
+		sheen.addColorStop(0.5, `rgba(255, 255, 255, ${S.sheenOpacity})`);
 		sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
 		ctx.fillStyle = sheen;
 		ctx.fillRect(-w, -h, w * 2, h * 2);
@@ -320,8 +334,8 @@
 		if (!pointer.seen) {
 			if (reduced) return { nx: 0, ny: 0 };
 			return {
-				nx: Math.sin(now / 1800 + avatar.index) * 0.12,
-				ny: Math.cos(now / 2300 + avatar.index) * 0.07,
+				nx: Math.sin(now / 1800 + avatar.index) * 0.12 * S.idleSway,
+				ny: Math.cos(now / 2300 + avatar.index) * 0.07 * S.idleSway,
 			};
 		}
 
@@ -357,7 +371,7 @@
 	function frame(now) {
 		for (const avatar of avatars) {
 			const target = targetFor(avatar, now);
-			const ease = reduced ? 1 : avatar.cfg.ease;
+			const ease = reduced ? 1 : S.pointerEase;
 			avatar.nx += (target.nx - avatar.nx) * ease;
 			avatar.ny += (target.ny - avatar.ny) * ease;
 

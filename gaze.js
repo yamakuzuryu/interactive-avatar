@@ -4,12 +4,8 @@
 
 	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-	const HEAD_YAW = 0;
-	const HEAD_PITCH = 0;
-	const HEAD_ROLL = 0;
-	const LEAN_X = 0;
-	const LEAN_Y = 0;
-	const EYE_TRAVEL = 0.22;
+	const settings = window.AVATAR_SETTINGS;
+	const S = settings.values;
 	const GRID = 88;
 
 	const UPPER_LIDS = new Set([
@@ -127,18 +123,18 @@
 		const opening = Math.max(18, Math.abs(eye.bot.y - eye.top.y));
 		const room = Math.max(10, outer * 0.5 - radius * 0.7);
 		return {
-			x: clamp(eyeX * outer * EYE_TRAVEL, -room, room),
+			x: clamp(eyeX * outer * S.eyeTravel, -room, room),
 			y: clamp(eyeY * opening * 0.42, -opening * 0.28, opening * 0.34),
 		};
 	}
 
 	function makeField(frame, headX, headY, eyeX, eyeY) {
 		const pose = {
-			yaw: headX * HEAD_YAW,
-			pitch: headY * HEAD_PITCH,
-			roll: -headX * HEAD_ROLL,
-			leanX: headX * frame.faceW * LEAN_X,
-			leanY: headY * frame.faceH * LEAN_Y,
+			yaw: headX * S.headYaw,
+			pitch: headY * S.headPitch,
+			roll: -headX * S.headRoll,
+			leanX: headX * frame.faceW * S.leanX,
+			leanY: headY * frame.faceH * S.leanY,
 		};
 		const controls = [];
 		const { pts } = frame;
@@ -414,14 +410,14 @@
 					const ny = parseFloat(el.style.getPropertyValue('--ny'));
 					const targetX = Number.isFinite(nx) ? nx : 0;
 					const targetY = Number.isFinite(ny) ? ny : 0;
-					const headEase = reduced ? 1 : 0.075;
-					const eyeEase = reduced ? 1 : 0.38;
+					const headEase = reduced ? 1 : S.headEase;
+					const eyeEase = reduced ? 1 : S.eyeEase;
 					state.headX += (targetX - state.headX) * headEase;
 					state.headY += (targetY - state.headY) * headEase;
 					state.eyeX += (targetX - state.eyeX) * eyeEase;
 					state.eyeY += (targetY - state.eyeY) * eyeEase;
 
-					const key = `${state.headX.toFixed(3)}|${state.headY.toFixed(3)}|${state.eyeX.toFixed(3)}|${state.eyeY.toFixed(3)}|${canvas.clientWidth}`;
+					const key = `${state.headX.toFixed(3)}|${state.headY.toFixed(3)}|${state.eyeX.toFixed(3)}|${state.eyeY.toFixed(3)}|${canvas.clientWidth}|${settings.version}`;
 					if (key !== last) {
 						last = key;
 						const field = makeField(frame, state.headX, state.headY, state.eyeX, state.eyeY);
