@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="dark" />
+		<title>Eyes look where you are</title>
+		<link rel="preload" as="image" href="mike-2022.webp" />
+		<link rel="stylesheet" href="styles.css" />
+	</head>
+	<body>
+		<main>
+			<header>
+				<p class="kicker">one frame · one face</p>
+				<h1>Eyes <em>look</em> where you are</h1>
+				<p class="lead">
+					Move your cursor. The portrait keeps its head still, drifts slightly toward it, and
+					follows it with his eyes.
+				</p>
+			</header>
+
+			<section class="stage" aria-label="Avatar versions">
+				<figure
+					class="avatar variant-spectrum variant-prism"
+					data-variant="prism"
+					data-src="mike-2022-cutout.webp"
+				>
+					<div class="frame">
+						<div class="halo" aria-hidden="true"></div>
+						<div class="plate">
+							<div class="border-spin" aria-hidden="true"></div>
+							<div class="disc">
+								<div class="fx spectrum-fx" aria-hidden="true">
+									<canvas class="prism"></canvas>
+								</div>
+								<div class="glow-spot" aria-hidden="true"></div>
+								<div class="scene">
+									<canvas
+										class="gaze-face"
+										role="img"
+										aria-label="Mike wearing a Fishpond cap, in front of slowly drifting red, green, blue and purple light"
+									></canvas>
+									<div class="shade" aria-hidden="true"></div>
+									<div class="catch" aria-hidden="true"></div>
+								</div>
+								<div class="glass" aria-hidden="true"></div>
+							</div>
+						</div>
+						<div class="shadow" aria-hidden="true"></div>
+					</div>
+					<figcaption>
+						<strong>Prism</strong>
+						<span>Saber colors, slow and soft.</span>
+					</figcaption>
+				</figure>
+			</section>
+		</main>
+		<script src="gaze-landmarks.js" defer></script>
+		<script src="avatar.js" defer></script>
+		<script src="gaze.js" defer></script>
+	</body>
+</html>
