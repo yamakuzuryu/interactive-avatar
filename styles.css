@@ -940,6 +940,11 @@ figcaption span {
 	filter: drop-shadow(0 0 10px rgba(148, 163, 184, 0.28)) drop-shadow(0 12px 16px rgba(0, 0, 0, 0.4));
 }
 
+.variant-spectrum .catch,
+.variant-spectrum .glass::before {
+	display: none;
+}
+
 .variant-spectrum .shadow {
 	background: radial-gradient(ellipse at center, rgba(20, 20, 24, 0.75), transparent 70%);
 }
