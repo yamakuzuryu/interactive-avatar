@@ -820,11 +820,11 @@ figcaption span {
 
 .gaze-face {
 	position: absolute;
-	inset: -6%;
-	width: 112%;
-	height: 112%;
+	inset: 0.72%;
+	width: 98.56%;
+	height: 98.56%;
 	pointer-events: none;
-	transform: translate3d(calc(var(--nx) * 2.4%), calc(var(--ny) * 1.8%), 0);
+	transform: translate3d(calc(var(--nx) * 2.4%), calc(var(--ny) * 1.8% + 3%), 0);
 }
 
 .variant-aurora .gaze-face {

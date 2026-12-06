@@ -17,8 +17,6 @@
 		seen: false,
 	};
 
-	let introUntil = reduced ? 0 : performance.now() + 2800;
-
 	function clamp(value, min, max) {
 		return Math.max(min, Math.min(max, value));
 	}
@@ -308,15 +306,6 @@
 	}
 
 	function targetFor(avatar, now) {
-		if (!reduced && now < introUntil) {
-			const t = 1 - (introUntil - now) / 2800;
-			const phase = avatar.index * 0.35;
-			return {
-				nx: Math.sin(t * Math.PI * 2 + phase) * 0.82,
-				ny: Math.sin(t * Math.PI * 1.35 + phase) * -0.28,
-			};
-		}
-
 		if (!pointer.seen) {
 			if (reduced) return { nx: 0, ny: 0 };
 			return {
@@ -339,7 +328,6 @@
 		pointer.x = event.clientX;
 		pointer.y = event.clientY;
 		pointer.seen = true;
-		introUntil = 0;
 	}
 
 	window.addEventListener('pointermove', track, { passive: true });
